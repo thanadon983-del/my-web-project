@@ -1,0 +1,685 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Plane, 
+  Car, 
+  MapPin, 
+  Phone, 
+  Clock, 
+  CheckCircle, 
+  Menu, 
+  X, 
+  ChevronRight,
+  ChevronDown,
+  Globe,
+  Wifi,
+  Coffee,
+  Dumbbell,
+  GlassWater,
+  Facebook,
+  Instagram
+} from 'lucide-react';
+
+// --- Component สำหรับทำ Animation เลื่อนจอแล้วค่อยๆ ปรากฏ ---
+const FadeInSection = ({ children, delay = 0, className = "" }) => {
+  const [isVisible, setVisible] = useState(false);
+  const domRef = useRef();
+  
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    
+    if (domRef.current) observer.observe(domRef.current);
+    return () => {
+      if (domRef.current) observer.unobserve(domRef.current);
+    }
+  }, []);
+
+  return (
+    <div
+      ref={domRef}
+      className={`transition-all duration-1000 ease-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+};
+
+// ไอคอน LINE แบบ SVG
+const LineIcon = ({ size = 24, className = "" }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="currentColor">
+    <path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.036 9.608.391.084.922.258 1.057.592.122.303.079.778.039 1.085l-.171 1.027c-.053.303-.242 1.186 1.039.647 1.281-.54 6.911-4.069 9.428-6.967 1.739-1.907 2.572-3.843 2.572-5.992zm-18.988 2.595h-2.392v-4.578c0-.265.215-.48.48-.48s.48.215.48.48v4.098h1.432c.265 0 .48.215.48.48s-.215.48-.48.48zm3.322 0h-.96c-.265 0-.48-.215-.48-.48v-4.578c0-.265.215-.48.48-.48s.48.215.48.48v4.578c0 .265-.215.48-.48.48zm5.666 0h-1.472l-1.963-2.739v2.739c0 .265-.214.48-.479.48s-.48-.215-.48-.48v-4.578c0-.265.215-.48.48-.48s.48.215.48.48v2.724l1.948-2.724c.097-.137.253-.211.419-.211.265 0 .48.215.48.48v4.578c0 .265-.215.48-.48.48zm3.692-3.618h-2.392v.975h2.392c.265 0 .48.215.48.48s-.215.48-.48.48h-2.392v1.203h2.392c.265 0 .48.215.48.48s-.215.48-.48.48h-2.872c-.265 0-.48-.215-.48-.48v-4.578c0-.265.215-.48.48-.48h2.872c.265 0 .48.215.48.48s-.215.48-.48.48z"/>
+  </svg>
+);
+
+// ข้อมูลคำแปลภาษา
+const translations = {
+  th: {
+    navHome: "หน้าแรก",
+    navShuttle: "รถรับ-ส่ง",
+    navDining: "ร้านอาหาร",
+    navBook: "จองห้องพัก",
+    heroSubtitle: "Suvarnabhumi Ville Airport Hotel",
+    heroTitle1: "โรงแรม",
+    heroTitle2: "ใกล้สนามบินสุวรรณภูมิ",
+    heroDesc: "สะดวกสบาย ปลอดภัย พร้อมบริการรถรับ-ส่งสนามบินตลอด 24 ชั่วโมง ให้ทุกการเดินทางของคุณไร้รอยต่อ",
+    btnViewShuttle: "ดูบริการรถรับ-ส่ง",
+    btnBookNow: "จองห้องพักเลย",
+    infoCheckInOut: "เช็คอิน / เช็คเอาท์",
+    infoTime: "14:00 น. / 12:00 น.",
+    infoLocation: "สถานที่ตั้ง",
+    infoAddress: "กิ่งแก้ว 64, สมุทรปราการ",
+    infoContact: "ติดต่อเรา (24 ชม.)",
+    shuttleTitle: "Airport Shuttle Service",
+    shuttleDesc1: "เดินทางง่าย สะดวกสบาย ด้วยบริการรถตู้รับ-ส่งระหว่าง สนามบินสุวรรณภูมิ - โรงแรม",
+    shuttleDesc2: "ราคาเพียง 100 บาท ต่อห้อง/รอบ (สำหรับ 2 ท่าน)",
+    shuttleAirToHotel: "จากสนามบิน สู่ โรงแรม",
+    noAdvanceBooking: "No Advance Booking",
+    step1Title: "ไปที่จุดนัดพบ (Meeting Point)",
+    step1Desc1: "หลังจากรับสัมภาระ กรุณาไปยังจุดนัดพบที่ ",
+    step1Desc2: "ชั้น 2 ด้านในอาคารผู้โดยสารขาเข้า",
+    step2Title: "สังเกตจุดนัดพบ (Gate 3 - 4)",
+    step2Desc1: "มองหาเคาน์เตอร์ AOT Limousine บริเวณ ",
+    step2Desc2: "ระหว่างประตู 3 และ ประตู 4",
+    step3Title: "มองหาป้ายโรงแรม",
+    step3Desc1: "สังเกตป้ายสีน้ำเงินคำว่า ",
+    step3Desc2: "\"SUVARNABHUMI VILLE\"",
+    step3Desc3: " จะมีเจ้าหน้าที่สแตนด์บายตลอด 24 ชม.",
+    step4Title: "ติดต่อเจ้าหน้าที่",
+    step4Desc1: "เมื่อพบเจ้าหน้าที่ กรุณารอรถประมาณ ",
+    step4Desc2: "10-20 นาที",
+    step4Desc3: " เนื่องจากรถไม่ได้จอดรอที่สนามบิน",
+    step4Warning: "หากหาพนักงานไม่เจอ กรุณาโทร 098-267-3888 (ตลอด 24 ชม.)",
+    shuttleHotelToAir: "จากโรงแรม สู่ สนามบิน",
+    hotelToAirportBadge: "Hotel to Airport",
+    h2a1Title: "จองล่วงหน้าเมื่อเช็คอิน",
+    h2a1Desc: "กรุณาแจ้งเวลาออกเดินทางที่คุณต้องการที่หน้าฟร้อนท์ รถจะออกทุกๆ 30 นาที",
+    h2a2Title: "เตรียมตัวก่อนเดินทาง",
+    h2a2Desc: "กรุณามารอที่ล็อบบี้ล่วงหน้าอย่างน้อย 15 นาทีก่อนเวลาเดินทางของคุณ",
+    h2a3Title: "กรณีรถเต็ม",
+    h2a3Desc: "หากรอบรถเต็ม เรายินดีช่วยจัดเตรียมและเรียกแท็กซี่มิเตอร์ให้ท่าน (ค่าใช้จ่ายตามมิเตอร์)",
+    h2a4Title: "หมายเหตุสัมภาระ",
+    h2a4Desc: "สำหรับกลุ่มครอบครัวใหญ่ หรือมีกระเป๋าเดินทางขนาดใหญ่พิเศษ อาจมีค่าใช้จ่ายเพิ่มเติมตามความเหมาะสม",
+    facWifiTitle: "Free Wi-Fi",
+    facWifiDesc: "อินเทอร์เน็ตความเร็วสูงฟรี",
+    facFrontTitle: "24h Front Desk",
+    facFrontDesc: "พนักงานต้อนรับตลอด 24 ชม.",
+    facFitTitle: "Fitness & Sauna",
+    facFitDesc: "เปิดบริการตลอด 24 ชม.",
+    facPoolTitle: "Swimming Pool",
+    facPoolDesc: "สระว่ายน้ำกลางแจ้ง 7.00 - 01.00",
+    diningTag: "Dining & Cafe",
+    diningTitle: "ร้านอาหารและคาเฟ่",
+    s64Desc: "รูฟท็อปบาร์ตกแต่งสไตล์ลอฟท์ มองเห็นวิวสนามบิน 360 องศา พร้อมดนตรีสดและโชว์ควงไฟสุดอลังการ",
+    visitWeb: "เยี่ยมชมเว็บไซต์",
+    steakDesc: "สเต็กกันเอง 64 เสิร์ฟสเต็กรสชาติเยี่ยมและอาหารหลากหลายเมนูในบรรยากาศสบายๆ",
+    visitFB: "เยี่ยมชม Facebook",
+    cafeDesc: "คาเฟ่บรรยากาศดี ให้บริการเครื่องดื่ม กาแฟสด และเบเกอรี่แสนอร่อยระหว่างรอเที่ยวบิน",
+    footerDesc: "โรงแรมใกล้สนามบินสุวรรณภูมิ พร้อมสิ่งอำนวยความสะดวกครบครัน และบริการรถรับ-ส่งตลอด 24 ชั่วโมง",
+    contactUs: "Contact Us",
+    followUs: "Follow Us",
+  },
+  en: {
+    navHome: "Home",
+    navShuttle: "Shuttle",
+    navDining: "Dining",
+    navBook: "Book Now",
+    heroSubtitle: "Suvarnabhumi Ville Airport Hotel",
+    heroTitle1: "Hotel Near",
+    heroTitle2: "Suvarnabhumi Airport",
+    heroDesc: "Comfortable, safe, with 24-hour airport shuttle service to make your journey seamless.",
+    btnViewShuttle: "View Shuttle Service",
+    btnBookNow: "Book Room Now",
+    infoCheckInOut: "Check-in / Check-out",
+    infoTime: "14:00 / 12:00",
+    infoLocation: "Location",
+    infoAddress: "Kingkaew 64, Samut Prakan",
+    infoContact: "Contact Us (24h)",
+    shuttleTitle: "Airport Shuttle Service",
+    shuttleDesc1: "Easy and comfortable travel with our van transfer service between Suvarnabhumi Airport - Hotel",
+    shuttleDesc2: "Only 100 THB per room/trip (for 2 persons)",
+    shuttleAirToHotel: "From Airport to Hotel",
+    noAdvanceBooking: "No Advance Booking",
+    step1Title: "Go to Meeting Point",
+    step1Desc1: "After receiving your luggage, please go to the meeting point at ",
+    step1Desc2: "2nd floor inside Arrival Hall",
+    step2Title: "Notice Meeting Point (Gate 3 - 4)",
+    step2Desc1: "Look for AOT Limousine counter between ",
+    step2Desc2: "Gate 3 and 4",
+    step3Title: "Look for Hotel Sign",
+    step3Desc1: "Look for the blue sign ",
+    step3Desc2: "\"SUVARNABHUMI VILLE\"",
+    step3Desc3: ". Staff will be on standby 24 hours.",
+    step4Title: "Contact Staff",
+    step4Desc1: "Upon meeting the staff, please wait about ",
+    step4Desc2: "10-20 minutes",
+    step4Desc3: " as the van is not parked at the airport.",
+    step4Warning: "If you cannot find the staff, please call 098-267-3888 (24 Hrs)",
+    shuttleHotelToAir: "From Hotel to Airport",
+    hotelToAirportBadge: "Hotel to Airport",
+    h2a1Title: "Advance Booking at Check-in",
+    h2a1Desc: "Please inform your preferred departure time at the front desk. Van leaves every 30 minutes.",
+    h2a2Title: "Prepare Before Departure",
+    h2a2Desc: "Please wait at the lobby at least 15 minutes before your scheduled time.",
+    h2a3Title: "If Van is Full",
+    h2a3Desc: "If the scheduled van is full, we can help arrange a metered taxi (metered fare applies).",
+    h2a4Title: "Luggage Note",
+    h2a4Desc: "For large family groups or extra-large luggage, additional charges may apply appropriately.",
+    facWifiTitle: "Free Wi-Fi",
+    facWifiDesc: "Free high-speed internet",
+    facFrontTitle: "24h Front Desk",
+    facFrontDesc: "24-hour receptionists",
+    facFitTitle: "Fitness & Sauna",
+    facFitDesc: "Open 24 hours",
+    facPoolTitle: "Swimming Pool",
+    facPoolDesc: "Outdoor pool 7.00 - 01.00",
+    diningTag: "Dining & Cafe",
+    diningTitle: "Restaurants & Cafes",
+    s64Desc: "Loft-style rooftop bar overlooking 360-degree airport view, with live music and spectacular fire show.",
+    visitWeb: "Visit Website",
+    steakDesc: "Steak Gun Aeng 64 serves great tasting steaks and various menus in a cozy atmosphere.",
+    visitFB: "Visit Facebook",
+    cafeDesc: "Good atmosphere cafe serving drinks, fresh coffee, and delicious bakery while waiting for flights.",
+    footerDesc: "Hotel near Suvarnabhumi Airport with full facilities and 24-hour shuttle service.",
+    contactUs: "Contact Us",
+    followUs: "Follow Us",
+  },
+  zh: {
+    navHome: "首页",
+    navShuttle: "接送服务",
+    navDining: "餐厅",
+    navBook: "立即预订",
+    heroSubtitle: "Suvarnabhumi Ville Airport Hotel",
+    heroTitle1: "素万那普机场",
+    heroTitle2: "附近酒店",
+    heroDesc: "舒适、安全，提供24小时机场接送服务，让您的旅程无缝衔接。",
+    btnViewShuttle: "查看接送服务",
+    btnBookNow: "立即预订客房",
+    infoCheckInOut: "入住 / 退房",
+    infoTime: "14:00 / 12:00",
+    infoLocation: "位置",
+    infoAddress: "Kingkaew 64, 北榄府",
+    infoContact: "联系我们 (24小时)",
+    shuttleTitle: "机场接送服务",
+    shuttleDesc1: "往返素万那普机场和酒店之间的便捷舒适的面包车接送服务",
+    shuttleDesc2: "每间房/每趟仅需 100 泰铢（限2人）",
+    shuttleAirToHotel: "从机场到酒店",
+    noAdvanceBooking: "无需提前预订",
+    step1Title: "前往会合点",
+    step1Desc1: "取完行李后，请前往位于 ",
+    step1Desc2: "到达大厅内2楼的会合点",
+    step2Title: "注意会合点 (3-4号门)",
+    step2Desc1: "寻找位于 ",
+    step2Desc2: "3号门和4号门之间",
+    step3Title: "寻找酒店指示牌",
+    step3Desc1: "寻找蓝色的 ",
+    step3Desc2: "\"SUVARNABHUMI VILLE\"",
+    step3Desc3: " 指示牌。工作人员将24小时待命。",
+    step4Title: "联系工作人员",
+    step4Desc1: "遇到工作人员后，请等待约 ",
+    step4Desc2: "10-20分钟",
+    step4Desc3: "，因为车辆未停靠在机场。",
+    step4Warning: "如果找不到工作人员，请致电 098-267-3888 (24小时)",
+    shuttleHotelToAir: "从酒店到机场",
+    hotelToAirportBadge: "酒店至机场",
+    h2a1Title: "入住时提前预订",
+    h2a1Desc: "请在前台告知您首选的出发时间。每30分钟一班车。",
+    h2a2Title: "出发前准备",
+    h2a2Desc: "请在预定时间前至少15分钟在到达大堂等候。",
+    h2a3Title: "如果车辆已满",
+    h2a3Desc: "如果预定的班车已满，我们可以帮助安排计程车（按计价器收费）。",
+    h2a4Title: "行李注意事项",
+    h2a4Desc: "对于大家庭或超大行李，可能会适当收取额外费用。",
+    facWifiTitle: "免费 Wi-Fi",
+    facWifiDesc: "免费高速上网",
+    facFrontTitle: "24小时前台",
+    facFrontDesc: "24小时接待员",
+    facFitTitle: "健身房和桑拿",
+    facFitDesc: "24小时开放",
+    facPoolTitle: "游泳池",
+    facPoolDesc: "室外游泳池 7.00 - 01.00",
+    diningTag: "餐厅和咖啡厅",
+    diningTitle: "餐厅和咖啡厅",
+    s64Desc: "阁楼风格的屋顶酒吧，可欣赏 360 度机场全景，配有现场音乐和壮观的火舞表演。",
+    visitWeb: "访问网站",
+    steakDesc: "Steak Gun Aeng 64 在舒适的氛围中提供美味的牛排和各种菜单。",
+    visitFB: "访问 Facebook",
+    cafeDesc: "氛围良好的咖啡厅，在候机期间供应饮品、现磨咖啡和美味的烘焙食品。",
+    footerDesc: "靠近素万那普机场的酒店，设施齐全，提供24小时接送服务。",
+    contactUs: "联系我们",
+    followUs: "关注我们",
+  }
+};
+
+export default function App() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [lang, setLang] = useState('th'); 
+
+  const t = translations[lang]; 
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#2d3748] text-gray-300 selection:bg-[#d4af37] selection:text-black font-light" style={{ fontFamily: "'Kanit', sans-serif" }}>
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&display=swap');
+        * { font-family: 'Kanit', sans-serif !important; }
+        html { scroll-behavior: smooth; }
+        .glass-card {
+          background: rgba(20, 20, 20, 0.6);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+      `}} />
+
+      {/* Navigation */}
+      <nav className={`fixed w-full z-50 transition-all duration-500 ${isScrolled ? 'glass-card py-3 shadow-2xl shadow-black/50' : 'bg-transparent py-6'}`}>
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
+          <div className="flex justify-between items-center">
+            <div className="flex-shrink-0 flex items-center cursor-pointer group">
+              <span className="font-serif text-2xl tracking-[0.15em] text-white uppercase group-hover:text-gray-200 transition-colors">
+                Suvarnabhumi <span className="text-[#d4af37] italic font-light lowercase">Ville</span>
+              </span>
+            </div>
+            
+            {/* Desktop Menu */}
+            <div className="hidden md:flex space-x-10 items-center">
+              <a href="#home" className="text-sm tracking-wider text-gray-300 hover:text-[#d4af37] transition-all duration-300 uppercase hover:-translate-y-0.5">{t.navHome}</a>
+              <a href="#shuttle" className="text-sm tracking-wider text-gray-300 hover:text-[#d4af37] transition-all duration-300 uppercase hover:-translate-y-0.5">{t.navShuttle}</a>
+              <a href="#dining" className="text-sm tracking-wider text-gray-300 hover:text-[#d4af37] transition-all duration-300 uppercase hover:-translate-y-0.5">{t.navDining}</a>
+              
+              {/* Language Selector */}
+              <div className="relative group">
+                <button className="flex items-center text-sm tracking-wider text-gray-300 hover:text-[#d4af37] transition-colors uppercase py-2">
+                  <Globe size={16} className="mr-1.5" />
+                  {lang === 'th' ? 'TH' : lang === 'en' ? 'EN' : '中文'}
+                  <ChevronDown size={14} className="ml-1 opacity-70 group-hover:opacity-100 transition-opacity" />
+                </button>
+                <div className="absolute right-0 mt-2 w-32 glass-card rounded-xl overflow-hidden shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right scale-95 group-hover:scale-100">
+                  <button onClick={() => setLang('th')} className={`w-full text-left px-5 py-3 text-sm ${lang === 'th' ? 'text-[#d4af37] bg-white/5' : 'text-gray-300 hover:bg-white/5'} transition-colors`}>ไทย</button>
+                  <button onClick={() => setLang('en')} className={`w-full text-left px-5 py-3 text-sm ${lang === 'en' ? 'text-[#d4af37] bg-white/5' : 'text-gray-300 hover:bg-white/5'} transition-colors`}>English</button>
+                  <button onClick={() => setLang('zh')} className={`w-full text-left px-5 py-3 text-sm ${lang === 'zh' ? 'text-[#d4af37] bg-white/5' : 'text-gray-300 hover:bg-white/5'} transition-colors`}>中文</button>
+                </div>
+              </div>
+
+              <a href="https://www.suvarnabhumiville.com/facility" target="_blank" rel="noreferrer" className="bg-[#d4af37] text-black px-7 py-2.5 text-sm tracking-wider font-medium hover:bg-white hover:text-black hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] transition-all duration-300 rounded-full">
+                {t.navBook}
+              </a>
+            </div>
+
+            {/* Mobile menu button */}
+            <div className="md:hidden flex items-center">
+              <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="text-gray-300 hover:text-white transition-colors">
+                {mobileMenuOpen ? <X size={26} strokeWidth={1.5} /> : <Menu size={26} strokeWidth={1.5} />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        <div className={`md:hidden absolute top-full left-0 w-full glass-card border-t border-white/5 transition-all duration-300 overflow-hidden ${mobileMenuOpen ? 'max-h-[400px] opacity-100 visible' : 'max-h-0 opacity-0 invisible'}`}>
+          <div className="px-6 py-4 space-y-2">
+            <div className="flex items-center justify-between py-3 border-b border-white/5 mb-2">
+              <span className="text-sm text-gray-400 uppercase tracking-wider flex items-center">
+                <Globe size={16} className="mr-2" /> Language
+              </span>
+              <div className="flex space-x-4">
+                <button onClick={() => { setLang('th'); setMobileMenuOpen(false); }} className={`${lang === 'th' ? 'text-[#d4af37] font-medium' : 'text-gray-400'} text-sm`}>ไทย</button>
+                <button onClick={() => { setLang('en'); setMobileMenuOpen(false); }} className={`${lang === 'en' ? 'text-[#d4af37] font-medium' : 'text-gray-400'} text-sm`}>EN</button>
+                <button onClick={() => { setLang('zh'); setMobileMenuOpen(false); }} className={`${lang === 'zh' ? 'text-[#d4af37] font-medium' : 'text-gray-400'} text-sm`}>中文</button>
+              </div>
+            </div>
+            <a href="#home" onClick={() => setMobileMenuOpen(false)} className="block py-3 text-base text-gray-300 hover:text-[#d4af37] uppercase border-b border-white/5">{t.navHome}</a>
+            <a href="#shuttle" onClick={() => setMobileMenuOpen(false)} className="block py-3 text-base text-gray-300 hover:text-[#d4af37] uppercase border-b border-white/5">{t.navShuttle}</a>
+            <a href="#dining" onClick={() => setMobileMenuOpen(false)} className="block py-3 text-base text-gray-300 hover:text-[#d4af37] uppercase">{t.navDining}</a>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section id="home" className="relative h-screen flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="./IMG_3314.JPG" 
+            alt="" 
+            className="w-full h-full object-cover opacity-40 scale-105 transform motion-safe:animate-[pulse_15s_ease-in-out_infinite_alternate]"
+            onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1542314831-c6a4d27ce605?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80'; }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#2d3748]/80 via-[#2d3748]/40 to-[#2d3748]"></div>
+        </div>
+        
+        <div className="relative z-10 text-center px-6 max-w-4xl mx-auto mt-10">
+          <FadeInSection delay={100}>
+            <p className="text-[#d4af37] tracking-[0.4em] text-xs md:text-sm uppercase mb-6 font-medium">{t.heroSubtitle}</p>
+          </FadeInSection>
+          <FadeInSection delay={300}>
+            <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl text-white mb-6 leading-[1.1] font-light">
+              {t.heroTitle1}<br/>
+              <span className="font-medium bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-200 to-gray-400">{t.heroTitle2}</span>
+            </h1>
+          </FadeInSection>
+          <FadeInSection delay={400}>
+            <h2 className="text-[#d4af37] tracking-[0.2em] md:tracking-[0.3em] text-sm md:text-base uppercase mb-8 font-medium drop-shadow-md">
+              " The Perfect Place With A Perfect View "
+            </h2>
+          </FadeInSection>
+          <FadeInSection delay={500}>
+            <p className="text-lg md:text-xl text-gray-400 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
+              {t.heroDesc}
+            </p>
+          </FadeInSection>
+          <FadeInSection delay={700}>
+            <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
+              <a href="#shuttle" className="group bg-[#d4af37] text-black px-8 py-3.5 text-sm tracking-wider font-medium hover:bg-white transition-all duration-500 uppercase flex items-center justify-center rounded-full w-full sm:w-auto shadow-[0_0_20px_rgba(212,175,55,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)] hover:-translate-y-1">
+                <Car className="mr-2 group-hover:animate-bounce" size={18} strokeWidth={1.5} />
+                {t.btnViewShuttle}
+              </a>
+              <a href="https://www.suvarnabhumiville.com/facility" target="_blank" rel="noreferrer" className="border border-white/30 text-white px-8 py-3.5 text-sm tracking-wider font-medium hover:bg-white hover:text-black transition-all duration-500 uppercase inline-flex items-center justify-center rounded-full w-full sm:w-auto hover:-translate-y-1">
+                {t.btnBookNow}
+              </a>
+            </div>
+          </FadeInSection>
+        </div>
+      </section>
+
+      {/* Shuttle Service Section */}
+      <section id="shuttle" className="py-32 bg-[#2d3748] relative">
+        {/* Subtle Background Glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#d4af37] opacity-[0.03] rounded-full blur-[120px] pointer-events-none"></div>
+
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
+          <FadeInSection>
+            <div className="text-center mb-24">
+              <p className="text-[#d4af37] tracking-[0.3em] text-sm uppercase mb-3 font-medium">Transportation</p>
+              <h2 className="font-serif text-4xl md:text-5xl text-white mb-6 font-light">{t.shuttleTitle}</h2>
+              <div className="w-16 h-px bg-[#d4af37] mx-auto mb-8"></div>
+              <p className="text-lg text-gray-400 max-w-2xl mx-auto font-light leading-relaxed">
+                {t.shuttleDesc1}
+                <br/><span className="text-[#d4af37] font-normal mt-2 block">{t.shuttleDesc2}</span>
+              </p>
+            </div>
+          </FadeInSection>
+
+          <div className="flex flex-col gap-16">
+            {/* From Airport to Hotel */}
+            <FadeInSection delay={200}>
+              <div className="bg-[#1a202c] rounded-3xl border border-white/5 p-8 md:p-12 hover:border-white/10 transition-colors duration-500 shadow-2xl shadow-black/50">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-12 pb-8 border-b border-white/5 gap-4">
+                  <h3 className="font-serif text-2xl md:text-3xl text-white flex items-center font-light">
+                    <Plane className="text-[#d4af37] mr-4 transform rotate-45" size={32} strokeWidth={1} />
+                    {t.shuttleAirToHotel}
+                  </h3>
+                  <span className="inline-flex text-xs tracking-widest text-[#d4af37] border border-[#d4af37]/50 px-4 py-1.5 rounded-full uppercase font-medium bg-[#d4af37]/5">{t.noAdvanceBooking}</span>
+                </div>
+                
+                <div className="grid lg:grid-cols-2 gap-16 items-center">
+                  <div className="space-y-8 relative">
+                    
+                    {[
+                      { step: 1, title: t.step1Title, desc1: t.step1Desc1, desc2: t.step1Desc2 },
+                      { step: 2, title: t.step2Title, desc1: t.step2Desc1, desc2: t.step2Desc2 },
+                      { step: 3, title: t.step3Title, desc1: t.step3Desc1, desc2: t.step3Desc2, desc3: t.step3Desc3 },
+                      { step: 4, title: t.step4Title, desc1: t.step4Desc1, desc2: t.step4Desc2, desc3: t.step4Desc3, warning: t.step4Warning }
+                    ].map((item, idx) => (
+                      <div key={idx} className="relative flex items-start gap-6 group hover:-translate-y-1 transition-transform duration-300">
+                        <div className="bg-[#1a202c] p-1.5 rounded-full z-10 border border-white/10 group-hover:border-[#d4af37] transition-colors duration-300 shrink-0">
+                          <div className="w-8 h-8 bg-white/5 group-hover:bg-[#d4af37] rounded-full flex items-center justify-center text-gray-400 group-hover:text-black font-medium text-sm transition-colors duration-300">
+                            {item.step}
+                          </div>
+                        </div>
+                        <div className="pt-1.5">
+                          <h4 className="text-white text-lg font-medium mb-2 group-hover:text-[#d4af37] transition-colors">{item.title}</h4>
+                          <p className="text-gray-400 font-light leading-relaxed">
+                            {item.desc1}<strong className="text-gray-200 font-normal">{item.desc2}</strong>{item.desc3}
+                          </p>
+                          {item.warning && (
+                            <div className="mt-4 bg-yellow-500/5 p-4 rounded-xl border border-yellow-500/10">
+                              <p className="text-sm text-yellow-500/80 font-light">{item.warning}</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="hidden lg:block h-full w-full">
+                    <div className="relative h-full w-full rounded-2xl overflow-hidden group">
+                      <div className="absolute inset-0 bg-[#d4af37]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 mix-blend-overlay"></div>
+                      <img 
+                        src="./messageImage_1781801298566.jpg" 
+                        alt="Airport Van" 
+                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000 ease-out"
+                        onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'; }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </FadeInSection>
+
+            {/* From Hotel to Airport */}
+            <FadeInSection delay={400}>
+              <div className="bg-[#1a202c] rounded-3xl border border-white/5 p-8 md:p-12 hover:border-white/10 transition-colors duration-500 shadow-2xl shadow-black/50">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-12 pb-8 border-b border-white/5 gap-4">
+                  <h3 className="font-serif text-2xl md:text-3xl text-white flex items-center font-light">
+                    <Car className="text-[#d4af37] mr-4" size={32} strokeWidth={1} />
+                    {t.shuttleHotelToAir}
+                  </h3>
+                  <span className="inline-flex text-xs tracking-widest text-[#d4af37] border border-[#d4af37]/50 px-4 py-1.5 rounded-full uppercase font-medium bg-[#d4af37]/5">{t.hotelToAirportBadge}</span>
+                </div>
+
+                <div className="grid lg:grid-cols-2 gap-16 items-center">
+                  <div className="space-y-8">
+                    {[
+                      { title: t.h2a1Title, desc: t.h2a1Desc, active: true },
+                      { title: t.h2a2Title, desc: t.h2a2Desc, active: true },
+                      { title: t.h2a3Title, desc: t.h2a3Desc, active: false },
+                      { title: t.h2a4Title, desc: t.h2a4Desc, active: false }
+                    ].map((item, idx) => (
+                      <div key={idx} className="flex gap-6 items-start group hover:-translate-x-2 transition-transform duration-300">
+                        <CheckCircle className={`${item.active ? 'text-[#d4af37]' : 'text-gray-600'} shrink-0 mt-1`} size={24} strokeWidth={1.5} />
+                        <div>
+                          <h4 className="text-white text-lg font-medium mb-1">{item.title}</h4>
+                          <p className="text-gray-400 font-light leading-relaxed">{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="h-full w-full">
+                    <div className="relative h-[400px] w-full rounded-2xl overflow-hidden group">
+                      <div className="absolute inset-0 bg-[#d4af37]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 mix-blend-overlay"></div>
+                      <img 
+                        src="./IMG_3310.JPG" 
+                        alt="Hotel Van" 
+                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000 ease-out"
+                        onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'; }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </FadeInSection>
+          </div>
+        </div>
+      </section>
+
+      {/* Facilities Highlight */}
+      <section className="py-24 bg-[#2d3748] border-t border-b border-white/5 relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
+            {[
+              { icon: Wifi, title: t.facWifiTitle, desc: t.facWifiDesc, delay: 100 },
+              { icon: Phone, title: t.facFrontTitle, desc: t.facFrontDesc, delay: 200 },
+              { icon: Dumbbell, title: t.facFitTitle, desc: t.facFitDesc, delay: 300 },
+              { icon: GlassWater, title: t.facPoolTitle, desc: t.facPoolDesc, delay: 400 }
+            ].map((fac, idx) => (
+              <FadeInSection key={idx} delay={fac.delay}>
+                <div className="text-center group p-6 rounded-2xl hover:bg-white/5 transition-colors duration-300 cursor-default">
+                  <fac.icon className="text-gray-500 group-hover:text-[#d4af37] mx-auto mb-5 transition-colors duration-300 transform group-hover:scale-110" size={40} strokeWidth={1} />
+                  <h4 className="text-white font-medium mb-2 tracking-wide">{fac.title}</h4>
+                  <p className="text-sm text-gray-500 font-light">{fac.desc}</p>
+                </div>
+              </FadeInSection>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Dining & Cafes */}
+      <section id="dining" className="py-32 bg-[#2d3748]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <FadeInSection>
+            <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+              <div>
+                <p className="text-[#d4af37] tracking-[0.3em] text-sm uppercase mb-3 font-medium">{t.diningTag}</p>
+                <h2 className="font-serif text-4xl md:text-5xl text-white font-light">{t.diningTitle}</h2>
+              </div>
+            </div>
+          </FadeInSection>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* S64 Bar & Restaurant */}
+            <FadeInSection delay={100}>
+              <a href="https://skybar64.com/" target="_blank" rel="noreferrer" className="group block h-full">
+                <div className="bg-[#1a202c] rounded-3xl overflow-hidden border border-white/5 hover:border-white/10 transition-all duration-500 h-full flex flex-col hover:-translate-y-2 hover:shadow-2xl shadow-black">
+                  <div className="relative h-64 overflow-hidden">
+                    <img 
+                      src="./image_cd906a.jpg" 
+                      alt="S64 Rooftop Bar" 
+                      className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-1000 ease-out opacity-80 group-hover:opacity-100"
+                      onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'; }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1a202c] via-transparent to-transparent opacity-90"></div>
+                    <div className="absolute bottom-6 left-6">
+                      <img src="./IMG_3329.JPG" alt="S64 Logo" className="h-12 object-contain mix-blend-lighten opacity-90 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                  <div className="p-8 flex-1 flex flex-col">
+                    <h3 className="font-serif text-2xl text-white mb-3 group-hover:text-[#d4af37] transition-colors font-light">S64 Bar & Restaurant</h3>
+                    <p className="text-gray-400 font-light mb-6 flex-1 leading-relaxed">{t.s64Desc}</p>
+                    <span className="text-[#d4af37] text-sm font-medium flex items-center group-hover:tracking-wide transition-all uppercase">{t.visitWeb} <ChevronRight size={16} className="ml-2 transform group-hover:translate-x-1 transition-transform" /></span>
+                  </div>
+                </div>
+              </a>
+            </FadeInSection>
+
+            {/* Steak Gun Aeng 64 */}
+            <FadeInSection delay={250}>
+              <a href="https://www.facebook.com/steakgunang64" target="_blank" rel="noreferrer" className="group block h-full">
+                <div className="bg-[#1a202c] rounded-3xl overflow-hidden border border-white/5 hover:border-white/10 transition-all duration-500 h-full flex flex-col hover:-translate-y-2 hover:shadow-2xl shadow-black">
+                  <div className="relative h-64 overflow-hidden">
+                    <img 
+                      src="https://images.unsplash.com/photo-1544025162-d76694265947?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
+                      alt="Steak Gun Aeng" 
+                      className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-1000 ease-out opacity-80 group-hover:opacity-100"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1a202c] via-transparent to-transparent opacity-90"></div>
+                  </div>
+                  <div className="p-8 flex-1 flex flex-col">
+                    <h3 className="font-serif text-2xl text-white mb-3 group-hover:text-[#d4af37] transition-colors font-light">Steak Gun Aeng 64</h3>
+                    <p className="text-gray-400 font-light mb-6 flex-1 leading-relaxed">{t.steakDesc}</p>
+                    <span className="text-[#d4af37] text-sm font-medium flex items-center group-hover:tracking-wide transition-all uppercase">{t.visitFB} <ChevronRight size={16} className="ml-2 transform group-hover:translate-x-1 transition-transform" /></span>
+                  </div>
+                </div>
+              </a>
+            </FadeInSection>
+
+            {/* Cafe Suvarnabhumi Ville */}
+            <FadeInSection delay={400}>
+              <a href="https://www.facebook.com/cafesuvarnabhumiville/?locale=th_TH" target="_blank" rel="noreferrer" className="group block h-full">
+                <div className="bg-[#1a202c] rounded-3xl overflow-hidden border border-white/5 hover:border-white/10 transition-all duration-500 h-full flex flex-col hover:-translate-y-2 hover:shadow-2xl shadow-black">
+                  <div className="relative h-64 overflow-hidden">
+                    <img 
+                      src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
+                      alt="Cafe" 
+                      className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-1000 ease-out opacity-80 group-hover:opacity-100"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1a202c] via-transparent to-transparent opacity-90"></div>
+                    <div className="absolute top-6 right-6 bg-white/95 p-2 rounded-xl shadow-lg">
+                      <img src="./IMG_3330.JPG" alt="Cafe Logo" className="h-10 object-contain" />
+                    </div>
+                  </div>
+                  <div className="p-8 flex-1 flex flex-col">
+                    <h3 className="font-serif text-2xl text-white mb-3 group-hover:text-[#d4af37] transition-colors font-light">Café Suvarnabhumi Ville</h3>
+                    <p className="text-gray-400 font-light mb-6 flex-1 leading-relaxed">{t.cafeDesc}</p>
+                    <span className="text-[#d4af37] text-sm font-medium flex items-center group-hover:tracking-wide transition-all uppercase">{t.visitFB} <ChevronRight size={16} className="ml-2 transform group-hover:translate-x-1 transition-transform" /></span>
+                  </div>
+                </div>
+              </a>
+            </FadeInSection>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-[#1a202c] pt-24 pb-12 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="grid lg:grid-cols-3 gap-16 mb-20">
+            <div className="lg:col-span-1">
+              <img src="./IMG_3328.JPG" alt="Logo" className="h-20 object-contain mb-8 mix-blend-screen opacity-90" />
+              <p className="text-gray-500 text-sm leading-relaxed font-light max-w-sm">
+                {t.footerDesc}
+              </p>
+            </div>
+
+            <div>
+              <h4 className="text-white font-medium tracking-[0.2em] uppercase mb-8 text-sm">{t.contactUs}</h4>
+              <ul className="space-y-5 text-sm text-gray-500 font-light">
+                <li className="flex items-start group">
+                  <MapPin className="text-gray-600 group-hover:text-[#d4af37] mr-4 mt-0.5 shrink-0 transition-colors" size={18} strokeWidth={1.5} />
+                  <span className="leading-relaxed">9/9 Moo 7 Soi Kingkaew 64, Kingkaew road, Rachathewa, BangPhli Samut Prakan, 10540</span>
+                </li>
+                <li className="flex items-center group">
+                  <Phone className="text-gray-600 group-hover:text-[#d4af37] mr-4 shrink-0 transition-colors" size={18} strokeWidth={1.5} />
+                  <span>+66 (0) 98 267 3888 (Front Desk)</span>
+                </li>
+                <li className="flex items-center group">
+                  <Phone className="text-gray-600 group-hover:text-[#d4af37] mr-4 shrink-0 transition-colors" size={18} strokeWidth={1.5} />
+                  <span>+66 (0) 2 738 4599</span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-white font-medium tracking-[0.2em] uppercase mb-8 text-sm">{t.followUs}</h4>
+              <div className="flex space-x-4">
+                <a href="https://www.facebook.com/suvarnabhumi.ville.2025?locale=th_TH" target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-gray-400 hover:bg-[#d4af37] hover:text-black hover:border-[#d4af37] hover:-translate-y-1 transition-all duration-300">
+                  <Facebook size={20} strokeWidth={1.5} />
+                </a>
+                <a href="https://www.instagram.com/suvarnabhumiville/" target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-gray-400 hover:bg-[#d4af37] hover:text-black hover:border-[#d4af37] hover:-translate-y-1 transition-all duration-300">
+                  <Instagram size={20} strokeWidth={1.5} />
+                </a>
+                <a href="https://lin.ee/YGQw4ZR" target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-gray-400 hover:bg-[#d4af37] hover:text-black hover:border-[#d4af37] hover:-translate-y-1 transition-all duration-300">
+                  <LineIcon size={20} />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center pt-8 border-t border-white/5 text-xs text-gray-600 font-light">
+            <p>© {new Date().getFullYear()} Suvarnabhumi Ville. All Rights Reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
